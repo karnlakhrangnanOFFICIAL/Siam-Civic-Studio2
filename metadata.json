@@ -1,0 +1,6 @@
+{
+  "name": "Siam Civic Studio",
+  "description": "สตูดิโอสร้างและตัดต่อวิดีโอสารคดีวิเคราะห์การเมืองไทยความยาว 1 นาที 50 วินาที พร้อมระบบสร้างวิดีโอจากภาพถ่ายด้วย Gemini Omni Flash",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

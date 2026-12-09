@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display-tech: "Syne", "Noto Sans Thai", system-ui, sans-serif;
+  --font-serif-editorial: "Cormorant Garamond", "Noto Serif Thai", Georgia, serif;
+  --font-sans-editorial: "Plus Jakarta Sans", "Noto Sans Thai", system-ui, sans-serif;
+  --font-mono-tabular: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans-editorial);
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  .font-display-tech {
+    font-family: var(--font-display-tech);
+  }
+
+  .font-editorial-serif {
+    font-family: var(--font-serif-editorial);
+  }
+
+  .font-tabular {
+    font-family: var(--font-mono-tabular);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bg-tech-grid {
+    background-color: #0c0d0f;
+    background-image: radial-gradient(circle, rgba(226, 228, 233, 0.045) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0c0d0f;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(226, 228, 233, 0.16);
+    border-radius: 2px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3b82f6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
