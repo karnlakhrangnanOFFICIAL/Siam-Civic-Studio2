@@ -23,6 +23,7 @@ export interface BlueprintRow {
   emotionTone: string;
   visualBeatTh?: string;
   imagePromptEn?: string;
+  defaultImageUrl?: string;
 }
 
 export interface TimelineBlueprint {

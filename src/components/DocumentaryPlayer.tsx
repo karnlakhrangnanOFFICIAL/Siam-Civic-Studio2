@@ -154,6 +154,30 @@ export const DocumentaryPlayer: React.FC<DocumentaryPlayerProps> = ({
   activeCuesRef.current = activeCues;
   const effectiveBlueprintRef = useRef(effectiveBlueprint);
   effectiveBlueprintRef.current = effectiveBlueprint;
+
+  const blueprintCueMediaRef = useRef<Record<string, SceneMediaAssignment>>({});
+  const drawFrameRef = useRef<((sec: number) => void) | null>(null);
+  useEffect(() => {
+    if (!effectiveBlueprint || !effectiveBlueprint.rows) return;
+    effectiveBlueprint.rows.forEach((row) => {
+      if (row.defaultImageUrl && !blueprintCueMediaRef.current[row.id]) {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          blueprintCueMediaRef.current[row.id] = {
+            kind: "image",
+            url: row.defaultImageUrl!,
+            element: img,
+            label: row.visualDescription || row.id,
+          };
+          if (!isPlayingRef.current) {
+            drawFrameRef.current?.(currentTimeRef.current);
+          }
+        };
+        img.src = row.defaultImageUrl;
+      }
+    });
+  }, [effectiveBlueprint]);
   const onSeekHandledRef = useRef(onSeekHandled);
   onSeekHandledRef.current = onSeekHandled;
   const onPlaybackProgressRef = useRef(onPlaybackProgress);
@@ -472,7 +496,7 @@ export const DocumentaryPlayer: React.FC<DocumentaryPlayerProps> = ({
         aspectRatio,
         currentTimeSec: timeSec,
         sceneMedia,
-        cueMedia,
+        cueMedia: { ...blueprintCueMediaRef.current, ...(cueMedia || {}) },
         audioEnergy: computeAudioEnergy(),
         showSubtitles,
         subtitleOffsetSec,
@@ -484,6 +508,7 @@ export const DocumentaryPlayer: React.FC<DocumentaryPlayerProps> = ({
     },
     [aspectRatio, computeAudioEnergy, cueMedia, sceneMedia, showSubtitles, subtitleOffsetSec]
   );
+  drawFrameRef.current = drawFrame;
 
   // Render frame whenever static dependencies or preview mode change while paused
   useEffect(() => {

@@ -38,6 +38,18 @@ const THAI_SEGMENTER =
 const WRAP_CACHE = new Map<string, string[]>();
 const MAX_WRAP_CACHE_ENTRIES = 320;
 
+const DEFAULT_IMAGE_CACHE = new Map<string, HTMLImageElement>();
+function getDefaultImageElement(url: string): HTMLImageElement {
+  let img = DEFAULT_IMAGE_CACHE.get(url);
+  if (!img) {
+    img = new Image();
+    img.crossOrigin = "anonymous";
+    img.src = url;
+    DEFAULT_IMAGE_CACHE.set(url, img);
+  }
+  return img;
+}
+
 function wrapThaiAndLatinLines(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -597,6 +609,7 @@ export function renderDocumentaryFrame({
   totalDurationSec,
   scenes,
   cues,
+  activeBlueprintRow,
 }: RenderFrameOptions) {
   const effectiveDuration =
     totalDurationSec && totalDurationSec > 0
@@ -626,6 +639,9 @@ export function renderDocumentaryFrame({
     Math.min(1, (clampedTime - scene.startSec) / sceneDuration)
   );
 
+  const defaultImgUrl = activeBlueprintRow?.defaultImageUrl;
+  const defaultImgEl = defaultImgUrl ? getDefaultImageElement(defaultImgUrl) : null;
+
   // 1. Background / Cue-Level Visual Override / Assigned Photo / Assigned Gemini Omni Video
   const media =
     (activeCue && cueMedia?.[activeCue.id]) ||
@@ -649,6 +665,18 @@ export function renderDocumentaryFrame({
       media.element,
       media.element.naturalWidth,
       media.element.naturalHeight,
+      width,
+      height,
+      sceneProgress
+    );
+    ctx.fillStyle = "rgba(10, 12, 16, 0.36)";
+    ctx.fillRect(0, 0, width, height);
+  } else if (defaultImgEl && defaultImgEl.complete && defaultImgEl.naturalWidth > 0) {
+    drawCoverMedia(
+      ctx,
+      defaultImgEl,
+      defaultImgEl.naturalWidth,
+      defaultImgEl.naturalHeight,
       width,
       height,
       sceneProgress

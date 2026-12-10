@@ -204,6 +204,7 @@ export const StoryboardAndScript: React.FC<StoryboardAndScriptProps> = ({
         imagePromptEn: override?.imagePromptEn ?? fallbackPrompt,
         graphicCallout: row.graphicCallout,
         sceneId: "scene-1",
+        defaultImageUrl: row.defaultImageUrl,
       };
     });
   }, [activeBlueprint, cueOverrides]);

@@ -332,6 +332,23 @@ export function parseMarkdownTableToBlueprint(
       rawParsed.length
     );
 
+    let defaultImageUrl: string | undefined = undefined;
+    if (idx === 29) defaultImageUrl = "/src/assets/images/dcd1a721-2caf-408c-9e3e-cb78c12db010.webp";
+    else if (idx === 30) defaultImageUrl = "/src/assets/images/2.1/ea2964aa-81a5-4092-aba6-b19dc7b90506.webp";
+    else if (idx === 31) defaultImageUrl = "/src/assets/images/2.1/eda80e5a-dda4-499a-a85f-f9764d86d27a.webp";
+    else if (idx === 32) defaultImageUrl = "/src/assets/images/2.1/da4f754a-850a-4691-903f-7b5a5a13d448.webp";
+    else if (idx === 33) defaultImageUrl = "/src/assets/images/2.1/e48c8310-950b-43cc-a2a1-08d81e2ded10.webp";
+    else if (idx === 34) defaultImageUrl = "/src/assets/images/2.1/4058cfa0-3726-4dcb-986b-33e1d24402e7.webp";
+    else if (idx === 35) defaultImageUrl = "/src/assets/images/2.1/34e19745-0889-47cf-80b8-b9a85bc073b5.webp";
+    else if (idx === 36) defaultImageUrl = "/src/assets/images/2.2/a7ab3834-a620-45e9-8c52-f1873dec29c0.webp";
+    else if (idx === 37) defaultImageUrl = "/src/assets/images/2.2/bdf5fc62-f7c8-4572-89af-8e793a70c50f.webp";
+    else if (idx === 38) defaultImageUrl = "/src/assets/images/2.2/90dd182d-0401-4845-a5ca-73e8485cffa2.webp";
+    else if (idx === 39) defaultImageUrl = "/src/assets/images/2.2/e84bfb5a-ddf6-4505-9a25-b4e68886198b.webp";
+    else if (idx === 40) defaultImageUrl = "/src/assets/images/2.2/85186013-7c1a-4c5b-8279-4938280edfc2.webp";
+    else if (idx === 41) defaultImageUrl = "/src/assets/images/2.2/caac5bf3-e5f3-403d-99ee-c250885cc6b2.webp";
+    else if (idx === 42) defaultImageUrl = "/src/assets/images/2.2/8e05ba20-2b51-42c7-bb46-0e7189fefeee.webp";
+    else if (idx === 43) defaultImageUrl = "/src/assets/images/2.2/e110a386-b88c-464f-be49-894f10d88983.webp";
+
     return {
       id: `bp-2129-${String(idx + 1).padStart(3, "0")}`,
       startSec: item.startSec,
@@ -353,6 +370,7 @@ export function parseMarkdownTableToBlueprint(
       safeZonePlacement: inferred.safeZonePlacement,
       graphicCallout: inferred.graphicCallout,
       emotionTone: inferred.emotionTone,
+      defaultImageUrl,
     };
   });
 
