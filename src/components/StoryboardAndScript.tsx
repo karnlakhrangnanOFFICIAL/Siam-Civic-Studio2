@@ -103,6 +103,8 @@ export const StoryboardAndScript: React.FC<StoryboardAndScriptProps> = ({
   const [expandedCompactIds, setExpandedCompactIds] = useState<Record<string, boolean>>({});
   const [collapsedParagraphs, setCollapsedParagraphs] = useState<Record<number, boolean>>({});
   const [onlyVisualFilter, setOnlyVisualFilter] = useState(false);
+  const [showOnlyActiveChapter, setShowOnlyActiveChapter] = useState(false);
+
 
   const [visualStyle, setVisualStyle] = useState<string>(VISUAL_STYLE_OPTIONS[0]);
   const [isGeneratingPrompts, setIsGeneratingPrompts] = useState(false);
@@ -445,6 +447,23 @@ export const StoryboardAndScript: React.FC<StoryboardAndScriptProps> = ({
     blueprintCueItems,
   ]);
 
+  const activeParagraphIndex = useMemo(() => {
+    if (!activeStripItem) return 0;
+    if ("paragraphIndex" in activeStripItem) {
+      return activeStripItem.paragraphIndex;
+    }
+    const matched = enrichedCues0150.find(
+      (c) => activeStripItem.startSec >= c.startSec && activeStripItem.startSec < c.endSec
+    );
+    return matched ? matched.paragraphIndex : 0;
+  }, [activeStripItem, enrichedCues0150]);
+
+  const visibleBlueprintItems = useMemo(() => {
+    if (!showOnlyActiveChapter) return filteredBlueprintItems;
+    const activeId = activeStripItem?.id;
+    return filteredBlueprintItems.filter((row) => row.id === activeId);
+  }, [showOnlyActiveChapter, filteredBlueprintItems, activeStripItem]);
+
   return (
     <>
       {/* Full Verbatim Script + Synchronized Cue Storyboard & Image Prompts */}
@@ -601,6 +620,18 @@ export const StoryboardAndScript: React.FC<StoryboardAndScriptProps> = ({
                   >
                     <LayoutGrid className="h-3 w-3" />
                     <span>การ์ดเต็ม</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowOnlyActiveChapter((v) => !v)}
+                    title="ซ่อน Chapter หรือย่อหน้าที่ไม่ได้เลือก เพื่อประหยัดพื้นที่"
+                    className={`rounded-sm border px-3 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap ${
+                      showOnlyActiveChapter
+                        ? "border-[#3b82f6] bg-[#3b82f6]/15 text-[#93c5fd]"
+                        : "border-[#e2e4e9]/12 bg-[#0c0d0f] text-[#e2e4e9]/60 hover:text-[#e2e4e9]"
+                    }`}
+                  >
+                    {showOnlyActiveChapter ? "แสดงเฉพาะ Chapter ที่เลือก" : "แสดงทุก Chapter"}
                   </button>
                   <button
                     type="button"
@@ -765,12 +796,32 @@ export const StoryboardAndScript: React.FC<StoryboardAndScriptProps> = ({
                   >
                     {onlyVisualFilter ? "แสดงเฉพาะจุดมีภาพ/แก้แล้ว" : "กรองจุดมีภาพหลัก"}
                   </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const activePIdx = activeStripItem && "paragraphIndex" in activeStripItem ? activeStripItem.paragraphIndex : 0;
+                      setCollapsedParagraphs((prev) => {
+                        const next: Record<number, boolean> = {};
+                        paragraphs.forEach((_, idx) => {
+                          next[idx] = idx !== activePIdx;
+                        });
+                        return next;
+                      });
+                    }}
+                    className="rounded-sm border border-[#e2e4e9]/12 bg-[#0c0d0f] px-2.5 py-1 text-[11px] font-medium text-[#e2e4e9]/70 hover:text-[#e2e4e9] hover:border-[#3b82f6] transition-colors whitespace-nowrap"
+                  >
+                    ยุบ Chapter อื่นทั้งหมด
+                  </button>
                 </div>
 
                 {/* Preserved 4 Paragraphs with Clickable Cue Spans + Cue-by-Cue Storyboard & Image Prompts */}
                 <div className="divide-y divide-[#e2e4e9]/10">
                   {paragraphs.map((paragraph, pIdx) => {
-                    if (paragraphFilter !== "all" && paragraphFilter !== pIdx) {
+                    if (
+                      (paragraphFilter !== "all" && paragraphFilter !== pIdx) ||
+                      (showOnlyActiveChapter && pIdx !== activeParagraphIndex)
+                    ) {
                       return null;
                     }
 
@@ -1292,12 +1343,12 @@ export const StoryboardAndScript: React.FC<StoryboardAndScriptProps> = ({
             ) : (
               /* Active Blueprint Cue-by-Cue Storyboard & Image Prompt View */
               <div className="divide-y divide-[#e2e4e9]/10 rounded border border-[#e2e4e9]/10 bg-[#0c0d0f]">
-                {filteredBlueprintItems.length === 0 ? (
+                {visibleBlueprintItems.length === 0 ? (
                   <div className="p-8 text-center text-xs text-[#e2e4e9]/55">
                     ไม่พบ Cue ที่ตรงกับคำค้นหา “{searchQuery}”
                   </div>
                 ) : (
-                  filteredBlueprintItems.map((row) => {
+                  visibleBlueprintItems.map((row) => {
                     const isLive =
                       playbackMode === "21:29" &&
                       playbackTimeSec >= row.startSec &&

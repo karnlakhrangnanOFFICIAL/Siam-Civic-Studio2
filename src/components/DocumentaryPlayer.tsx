@@ -706,7 +706,7 @@ export const DocumentaryPlayer: React.FC<DocumentaryPlayerProps> = ({
     }
   }, [stopAudioSource]);
 
-  const startVideoExport = useCallback(async () => {
+  const startVideoExport = useCallback(async (customRange?: { startSec: number; endSec: number; label: string }) => {
     if (isExportingRef.current) return;
     stopPlayback();
     setExportError(null);
@@ -726,7 +726,11 @@ export const DocumentaryPlayer: React.FC<DocumentaryPlayerProps> = ({
     }
 
     try {
-      const targetDuration = activeDurationSecRef.current;
+      const fullDuration = activeDurationSecRef.current;
+      const startSec = customRange ? customRange.startSec : 0;
+      const endSec = customRange ? customRange.endSec : fullDuration;
+      const targetDuration = Math.max(0.5, endSec - startSec);
+
       exportCancelRef.current = false;
       isExportingRef.current = true;
       setIsExporting(true);
@@ -788,7 +792,7 @@ export const DocumentaryPlayer: React.FC<DocumentaryPlayerProps> = ({
           if (exportCancelRef.current) {
             reject(new Error("EXPORT_CANCELLED"));
           } else {
-            resolve(new Blob(chunks, { type: chosenMime || "video/webm" }));
+            resolve(new Blob(chunks, { type: chosenMime || "video/mp4" }));
           }
         };
         recorder.onerror = () => {
@@ -797,11 +801,11 @@ export const DocumentaryPlayer: React.FC<DocumentaryPlayerProps> = ({
         };
       });
 
-      drawFrame(0);
+      drawFrame(startSec);
       recorder.start(1000);
       videoTrack?.requestFrame?.();
 
-      await startAudioAtTimeline(0, audioDest);
+      await startAudioAtTimeline(startSec, audioDest);
       const exportStartPerf = performance.now();
       const FRAME_INTERVAL_MS = 1000 / 30;
       let lastFramePerf = exportStartPerf;
@@ -812,44 +816,44 @@ export const DocumentaryPlayer: React.FC<DocumentaryPlayerProps> = ({
       const renderLoop = (now: number) => {
         if (exportCancelRef.current || !isExportingRef.current) return;
         const elapsed = Math.max(0, (now - exportStartPerf) / 1000);
-        if (elapsed >= targetDuration) {
-          currentTimeRef.current = targetDuration;
-          setCurrentTime(targetDuration);
+        const currentTimelineSec = startSec + elapsed;
+
+        if (elapsed >= targetDuration || currentTimelineSec >= endSec) {
+          currentTimeRef.current = endSec;
+          setCurrentTime(endSec);
           setExportProgressSec(targetDuration);
-          drawFrame(targetDuration);
+          drawFrame(endSec);
           videoTrack?.requestFrame?.();
           isPlayingRef.current = false;
           stopAudioSource();
-          syncSceneVideos(targetDuration, false);
+          syncSceneVideos(endSec, false);
           if (recorder.state !== "inactive") {
             recorder.stop();
           }
           return;
         }
 
-        // Pace rendering strictly to 30fps so we never choke MediaRecorder with wasted 60/120fps frames
         if (now - lastFramePerf >= FRAME_INTERVAL_MS - 2) {
           lastFramePerf = now;
 
           if (previewModeRef.current === "21:29") {
             const currentTrack =
               CHAPTER_2129_TRACKS.find(
-                (t) => elapsed >= t.startSec && elapsed < t.endSec
+                (t) => currentTimelineSec >= t.startSec && currentTimelineSec < t.endSec
               ) || CHAPTER_2129_TRACKS[CHAPTER_2129_TRACKS.length - 1];
             if (currentTrack.id !== activeChapterTrackIdRef.current) {
-              void startAudioAtTimeline(elapsed, audioDest);
+              void startAudioAtTimeline(currentTimelineSec, audioDest);
             }
           }
 
-          currentTimeRef.current = elapsed;
-          syncSceneVideos(elapsed, true);
-          drawFrame(elapsed);
+          currentTimeRef.current = currentTimelineSec;
+          syncSceneVideos(currentTimelineSec, true);
+          drawFrame(currentTimelineSec);
           videoTrack?.requestFrame?.();
 
-          // Throttle React UI updates to ~4Hz during export so UI reconciliation never drops video frames
           if (now - lastExportUiSyncPerf >= 250) {
             lastExportUiSyncPerf = now;
-            setCurrentTime(elapsed);
+            setCurrentTime(currentTimelineSec);
             setExportProgressSec(elapsed);
           }
         }
@@ -865,14 +869,10 @@ export const DocumentaryPlayer: React.FC<DocumentaryPlayerProps> = ({
       setIsExporting(false);
       isExportingRef.current = false;
 
-      // Auto-trigger download
       const a = document.createElement("a");
       a.href = url;
-      const tag = previewModeRef.current === "21:29" ? "21m29s" : "01m50s";
-      a.download = `thai-politics-2569-documentary-${tag}-${aspectRatio.replace(
-        ":",
-        "x"
-      )}.mp4`;
+      const subTag = customRange ? (customRange.label || "chapter") : (previewModeRef.current === "21:29" ? "21m29s" : "01m50s");
+      a.download = `thai-politics-2569-${subTag}-${aspectRatio.replace(":", "x")}.mp4`;
       a.click();
     } catch (err) {
       isPlayingRef.current = false;
@@ -894,6 +894,7 @@ export const DocumentaryPlayer: React.FC<DocumentaryPlayerProps> = ({
     stopPlayback,
     syncSceneVideos,
   ]);
+
 
   // Allow Top Bar button to trigger export
   const lastExportTriggerRef = useRef(0);
@@ -1309,7 +1310,7 @@ export const DocumentaryPlayer: React.FC<DocumentaryPlayerProps> = ({
           <div className="mt-6 space-y-2.5 border-t border-[#e2e4e9]/10 pt-5">
             <button
               type="button"
-              onClick={startVideoExport}
+              onClick={() => startVideoExport()}
               disabled={isExporting}
               className="w-full inline-flex items-center justify-center gap-2 rounded bg-[#3b82f6] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#2563eb] transition-colors disabled:opacity-50 whitespace-nowrap"
             >
@@ -1318,6 +1319,20 @@ export const DocumentaryPlayer: React.FC<DocumentaryPlayerProps> = ({
                 {isExporting
                   ? `กำลังบันทึกวิดีโอ ${formatTimecode(activeDurationSec)}...`
                   : `เรนเดอร์และดาวน์โหลดวิดีโอ ${formatTimecode(activeDurationSec)} (${aspectRatio})`}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => startVideoExport({ startSec: activeScene.startSec, endSec: activeScene.endSec, label: activeScene.id })}
+              disabled={isExporting}
+              className="w-full inline-flex items-center justify-center gap-2 rounded border border-[#3b82f6]/40 bg-[#3b82f6]/10 px-4 py-2 text-xs font-semibold text-[#93c5fd] hover:bg-[#3b82f6]/20 transition-colors disabled:opacity-50 whitespace-nowrap"
+            >
+              <Film className="h-4 w-4" />
+              <span>
+                {isExporting
+                  ? "กำลังเรนเดอร์..."
+                  : `เรนเดอร์เฉพาะบท/ฉากนี้ (${activeScene.titleTh.slice(0, 22)}... · ${formatTimecode(activeScene.endSec - activeScene.startSec)})`}
               </span>
             </button>
 
